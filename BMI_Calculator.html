@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حاسبة مؤشر كتلة الجسم المتقدمة (BMI)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .progress-indicator {
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-5xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-slate-800 mb-2">النظام الصحي الذكي 9️⃣</h1>
+            <p class="text-slate-500">حلل بيانات جسمك واحصل على خطة للوصول للوزن المثالي</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Sidebar: Inputs -->
+            <div class="lg:col-span-1 space-y-6">
+                <div class="bg-white p-6 rounded-3xl shadow-xl border border-white">
+                    <h2 class="text-xl font-bold mb-6 flex items-center gap-2 text-slate-700">
+                        <span class="bg-indigo-100 p-2 rounded-xl text-indigo-600 text-sm">👤</span>
+                        بيانات الجسم
+                    </h2>
+                    
+                    <div class="space-y-5">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-600 mb-2">الوزن الحالي (كجم)</label>
+                            <input type="number" id="weight" placeholder="00" class="w-full p-4 bg-slate-50 border-0 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none text-lg font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-600 mb-2">الطول (سم)</label>
+                            <input type="number" id="height" placeholder="000" class="w-full p-4 bg-slate-50 border-0 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none text-lg font-bold">
+                        </div>
+                        <button onclick="calculateAdvancedBMI()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl transition duration-300 shadow-lg shadow-indigo-200 flex items-center justify-center gap-2">
+                            <span>تحليل البيانات</span>
+                            <span>🚀</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Logic Summary -->
+                <div class="bg-indigo-900 text-white p-6 rounded-3xl shadow-xl">
+                    <h3 class="font-bold mb-3 flex items-center gap-2">
+                        <span>🧠</span> كيف نحسبها؟
+                    </h3>
+                    <div class="text-xs text-indigo-200 leading-relaxed space-y-2">
+                        <p>1. <strong>المنطق الرياضي:</strong> نقسم الوزن على مربع الطول بالمتر.</p>
+                        <p>2. <strong>الوزن المثالي:</strong> نحسب الوزن المقابل لـ BMI 22 (المنتصف الصحي).</p>
+                        <p>3. <strong>الفجوة:</strong> نحدد الفرق بين وزنك الحالي والحدود الصحية.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Dashboard: Results -->
+            <div class="lg:col-span-2 space-y-6">
+                <div id="welcome-screen" class="bg-white h-full min-h-[400px] rounded-3xl shadow-xl border border-dashed border-slate-300 flex flex-col items-center justify-center text-center p-10">
+                    <div class="text-6xl mb-4">📊</div>
+                    <h2 class="text-2xl font-bold text-slate-400">بانتظار بياناتك...</h2>
+                    <p class="text-slate-400 mt-2">أدخل الوزن والطول في القائمة الجانبية لبدء التحليل الصحي</p>
+                </div>
+
+                <div id="result-dashboard" class="hidden space-y-6">
+                    <!-- BMI Value Card -->
+                    <div class="bg-white p-8 rounded-3xl shadow-xl">
+                        <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                            <div class="text-center md:text-right">
+                                <span id="bmi-label" class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-slate-100 text-slate-500">الحالة الحالية</span>
+                                <h2 id="bmi-category" class="text-3xl font-black text-slate-800 mt-2 mb-1">---</h2>
+                                <p id="bmi-status-desc" class="text-slate-500 text-sm">بناءً على نتائجك، أنت في النطاق المحدد.</p>
+                            </div>
+                            <div class="relative flex items-center justify-center">
+                                <svg class="w-32 h-32 transform -rotate-90">
+                                    <circle cx="64" cy="64" r="58" stroke="currentColor" stroke-width="8" fill="transparent" class="text-slate-100" />
+                                    <circle id="bmi-circle" cx="64" cy="64" r="58" stroke="currentColor" stroke-width="10" fill="transparent" stroke-dasharray="364.4" stroke-dashoffset="364.4" class="text-indigo-600 transition-all duration-1000 ease-out" />
+                                </svg>
+                                <span id="bmi-value" class="absolute text-3xl font-black text-slate-800">0.0</span>
+                            </div>
+                        </div>
+
+                        <!-- Visual Spectrum Bar -->
+                        <div class="mt-10">
+                            <div class="flex justify-between text-[10px] text-slate-400 mb-2 font-bold uppercase">
+                                <span>نحافة</span>
+                                <span>مثالي</span>
+                                <span>زيادة وزن</span>
+                                <span>سمنة</span>
+                            </div>
+                            <div class="h-3 w-full bg-slate-100 rounded-full relative overflow-hidden flex">
+                                <div class="h-full bg-blue-400" style="width: 18.5%"></div>
+                                <div class="h-full bg-green-400" style="width: 6.5%"></div>
+                                <div class="h-full bg-yellow-400" style="width: 5%"></div>
+                                <div class="h-full bg-orange-400" style="width: 10%"></div>
+                                <div class="h-full bg-red-400 flex-1"></div>
+                            </div>
+                            <!-- Marker -->
+                            <div id="bmi-marker" class="relative w-full h-4 progress-indicator">
+                                <div class="absolute top-0 w-4 h-4 bg-slate-800 border-2 border-white rounded-full -mt-2 shadow-md transform -translate-x-1/2"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Health Insight Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Ideal Weight Card -->
+                        <div class="bg-emerald-50 p-6 rounded-3xl border border-emerald-100">
+                            <div class="flex items-center gap-3 mb-4">
+                                <span class="text-2xl">🎯</span>
+                                <h3 class="font-bold text-emerald-800">الوزن المثالي لك</h3>
+                            </div>
+                            <p class="text-emerald-600 text-sm mb-2">يتراوح النطاق الصحي لطولك بين:</p>
+                            <div class="text-2xl font-black text-emerald-700">
+                                <span id="ideal-min">0</span> - <span id="ideal-max">0</span> <span class="text-sm font-normal">كجم</span>
+                            </div>
+                        </div>
+
+                        <!-- Action Card -->
+                        <div id="action-card" class="bg-indigo-50 p-6 rounded-3xl border border-indigo-100">
+                            <div class="flex items-center gap-3 mb-4">
+                                <span id="action-icon" class="text-2xl">⚖️</span>
+                                <h3 id="action-title" class="font-bold text-indigo-800">الهدف القادم</h3>
+                            </div>
+                            <p id="action-text" class="text-indigo-600 text-sm mb-2">تحتاج إلى تغيير وزنك بمقدار:</p>
+                            <div id="action-value" class="text-2xl font-black text-indigo-700">---</div>
+                        </div>
+                    </div>
+
+                    <!-- Tips Section -->
+                    <div class="bg-white p-6 rounded-3xl shadow-xl">
+                        <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <span>💡</span> نصيحة مخصصة لك
+                        </h3>
+                        <div id="health-tips" class="text-slate-600 text-sm leading-relaxed bg-slate-50 p-4 rounded-2xl italic">
+                            سيظهر هنا تقييم لحالتك الصحية بناءً على الأرقام المدخلة...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculateAdvancedBMI() {
+            const weight = parseFloat(document.getElementById('weight').value);
+            const heightCm = parseFloat(document.getElementById('height').value);
+            
+            if (!weight || !heightCm || weight <= 0 || heightCm <= 0) {
+                return;
+            }
+
+            const heightM = heightCm / 100;
+            const bmi = weight / (heightM * heightM);
+            const bmiFormatted = bmi.toFixed(1);
+
+            // Hide welcome, show dashboard
+            document.getElementById('welcome-screen').classList.add('hidden');
+            document.getElementById('result-dashboard').classList.remove('hidden');
+
+            // 1. BMI Value & Circle Animation
+            document.getElementById('bmi-value').innerText = bmiFormatted;
+            const circle = document.getElementById('bmi-circle');
+            const circumference = 364.4;
+            // Map BMI (0-40 range for visualization) to circle
+            const progress = Math.min(bmi / 40, 1) * circumference;
+            circle.style.strokeDashoffset = circumference - progress;
+
+            // 2. Marker Position on Spectrum
+            const marker = document.getElementById('bmi-marker');
+            let percentage = (bmi / 45) * 100; // Normalizing up to 45 BMI
+            percentage = Math.min(Math.max(percentage, 5), 95);
+            marker.style.left = `${percentage}%`;
+
+            // 3. Classification Logic
+            let category = "";
+            let colorClass = "";
+            let tips = "";
+            let statusDesc = "";
+
+            if (bmi < 18.5) {
+                category = "نحافة مفرطة";
+                colorClass = "text-blue-500";
+                tips = "عليك بزيادة السعرات الحرارية الصحية (مكسرات، زيت زيتون، بروتين) والتركيز على تمارين المقاومة لبناء العضلات.";
+                statusDesc = "وزنك الحالي أقل من النطاق الصحي الموصى به.";
+            } else if (bmi < 25) {
+                category = "وزن مثالي";
+                colorClass = "text-green-500";
+                tips = "رائع! استمر في تناول غذاء متوازن وممارسة الرياضة للحفاظ على هذه النتيجة الرائعة.";
+                statusDesc = "أنت في أفضل حالة صحية ممكنة بالنسبة لطولك.";
+            } else if (bmi < 30) {
+                category = "زيادة وزن";
+                colorClass = "text-yellow-600";
+                tips = "حاول تقليل السكريات والمخبوزات البيضاء، وزيادة النشاط البدني (مثل المشي 30 دقيقة يومياً) للوصول للوزن المثالي.";
+                statusDesc = "لديك زيادة بسيطة قد تؤثر على نشاطك اليومي مستقبلاً.";
+            } else {
+                category = "سمنة";
+                colorClass = "text-red-600";
+                tips = "يُفضل استشارة أخصائي تغذية لوضع خطة غذائية مناسبة. تذكر أن خسارة الوزن تدريجياً هي الأفضل لصحتك.";
+                statusDesc = "هذا النطاق قد يزيد من احتمالية التعرض لضغوط صحية.";
+            }
+
+            document.getElementById('bmi-category').innerText = category;
+            document.getElementById('bmi-category').className = `text-3xl font-black mt-2 mb-1 ${colorClass}`;
+            document.getElementById('health-tips').innerText = tips;
+            document.getElementById('bmi-status-desc').innerText = statusDesc;
+            document.getElementById('bmi-circle').className = `transition-all duration-1000 ease-out ${colorClass.replace('text', 'stroke')}`;
+
+            // 4. Ideal Weight Calculations
+            const idealMin = (18.5 * heightM * heightM).toFixed(1);
+            const idealMax = (24.9 * heightM * heightM).toFixed(1);
+            document.getElementById('ideal-min').innerText = idealMin;
+            document.getElementById('ideal-max').innerText = idealMax;
+
+            // 5. Goal Logic
+            const actionValue = document.getElementById('action-value');
+            const actionTitle = document.getElementById('action-title');
+            const actionIcon = document.getElementById('action-icon');
+
+            if (bmi > 24.9) {
+                const toLose = (weight - idealMax).toFixed(1);
+                actionTitle.innerText = "تحتاج لخسارة";
+                actionValue.innerText = `${toLose} كجم`;
+                actionIcon.innerText = "📉";
+                document.getElementById('action-card').className = "bg-orange-50 p-6 rounded-3xl border border-orange-100";
+                actionValue.className = "text-2xl font-black text-orange-700";
+            } else if (bmi < 18.5) {
+                const toGain = (idealMin - weight).toFixed(1);
+                actionTitle.innerText = "تحتاج لزيادة";
+                actionValue.innerText = `${toGain} كجم`;
+                actionIcon.innerText = "📈";
+                document.getElementById('action-card').className = "bg-blue-50 p-6 rounded-3xl border border-blue-100";
+                actionValue.className = "text-2xl font-black text-blue-700";
+            } else {
+                actionTitle.innerText = "أنت في المسار الصحيح";
+                actionValue.innerText = "حافظ على وزنك";
+                actionIcon.innerText = "🏆";
+                document.getElementById('action-card').className = "bg-green-50 p-6 rounded-3xl border border-green-100";
+                actionValue.className = "text-2xl font-black text-green-700";
+            }
+        }
+    </script>
+</body>
+</html>
